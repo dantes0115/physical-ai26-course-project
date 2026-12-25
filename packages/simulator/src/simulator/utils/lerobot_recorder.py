@@ -50,6 +50,7 @@ if TYPE_CHECKING:
 
 OBJECT_POSITION_KEY_PREFIX = "object_position."
 OBJECT_POSITION_NAMES = ["x", "y", "z"]
+IMAGE_WRITER_THREADS = 10
 
 
 def object_position_features(object_names: list[str]) -> dict[str, dict]:
@@ -146,6 +147,11 @@ def _make_recorder_manager_class():
             dataset = self._dataset_file_handler._lerobot_dataset
             # leisaac's handler raises NotImplementedError here; the collection scripts read it on resume.
             self._dataset_file_handler.get_num_episodes = lambda: dataset.meta.total_episodes
+            # Write the camera PNGs in background threads. Without a writer LeRobot compresses every image in the
+            # simulation loop (about 35 ms each), which makes recording time grow with num_envs. PNG is lossless,
+            # so the recorded images are the same.
+            if dataset.image_writer is None:
+                dataset.start_image_writer(num_processes=0, num_threads=IMAGE_WRITER_THREADS)
             self._buffers = EpisodeBuffers(dataset)
 
         def record_post_step(self) -> None:
