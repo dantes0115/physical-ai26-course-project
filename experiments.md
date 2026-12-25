@@ -151,7 +151,10 @@ State machine 只會存下它判定成功的 episode，所以這個標準決定�
 
 藍杯預設範圍的邊緣剛好在 x = 9.00，有些 episode 重置後杯子滑動幾毫米，超出規格範圍而不計入涵蓋（WARNING，不影響訓練）。
 
-**訓練設定**：ACT，`chunk_size=100`、`n_action_steps=100`、batch size 8、100,000 步、每 20,000 步存檔、seed 1000，其他用 LeRobot 預設值。後面各輪都用相同設定。L4 上約每秒 4.4 步，一次訓練約 6.3 小時。
+**訓練設定**：ACT，`chunk_size=100`、`n_action_steps=100`、batch size 8、30,000 步、每 10,000 步存檔、seed 1000，其他用 LeRobot 預設值。後面各輪都用相同設定。L4 上約每秒 4.4 步，一次訓練約 1.9 小時。
+
+- 原本設定 100,000 步、每 20,000 步存檔。約 8.5k 步後 l1_loss 已趨平（約 0.06–0.08），所以在約 12k 步時停止（還沒有存檔），改成 30,000 步從頭重新訓練，讓 10k、20k、30k 三個 checkpoint 來自同一次訓練。
+- **挑選 checkpoint**：10k、20k、30k 各跑 50 次 rollout（seed 42），用成功率最高的做 `compare`。三個成功率都要列出。因為是用同一組 50 題挑選，最高的成功率會略微偏高；第 2 輪用相同方法挑選，比較才公平。
 
 ## 第 3 輪計畫（選做）：加入手動遙控資料
 
@@ -170,7 +173,7 @@ State machine 只會存下它判定成功的 episode，所以這個標準決定�
 | 資料集名稱 | `dantes0115/cup-stacking-r1` | | | |
 | episode 數 | 150 | | | |
 | 這輪改了什麼 | 基準：位置和燈光都用預設範圍 | 位置和燈光放寬到評估範圍（計畫） | 只用一半資料，其他和第 2 輪相同（計畫） | 第 2 輪資料加上約 20 筆手動遙控（計畫） |
-| checkpoint | `dantes0115/act-cup-stacking-r1`（訓練中） | | | |
+| checkpoint | `dantes0115/act-cup-stacking-r1-30k`（訓練中） | | | |
 | HF commit hash | | | | |
 | rollout log | | | | |
 | 成功率（50 輪，seed 42） | | | | |
