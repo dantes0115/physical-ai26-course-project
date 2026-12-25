@@ -132,10 +132,10 @@ class CupStackingStateMachine(StateMachineBase):
         self._event: int = 0
         self._events_dt = [
             160,  # Phase 0: Move above the blue cup
-            80,  # Phase 1: Approach down to the blue cup
+            120,  # Phase 1: Approach down to the blue cup (80 was too short for far cups)
             20,  # Phase 2: Close gripper to grasp
             100,  # Phase 3: Lift blue cup upward
-            120,  # Phase 4: Move blue cup above the pink cup
+            180,  # Phase 4: Move blue cup above the pink cup (120 was too short for far cups)
             40,  # Phase 5: Lower/place and release
             80,  # Phase 6: Move up and away
         ]
