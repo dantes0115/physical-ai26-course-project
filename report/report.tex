@@ -120,7 +120,15 @@ Descend / carry / lower & Total steps & All & Far row & Left column \\
 \paragraph{Result.} Round~2 kept 309 of 345 attempts (90\%). We trained on all 309 demonstrations.
 
 \subsection{Dataset checks and visualization}
-Before training, we decoded both datasets completely. Every demonstration had the expected number of frames in both cameras, there were no blank images, and all demonstrations ended in a state that the evaluation counts as a success. Figure~\ref{fig:joints} shows the recorded signals of one demonstration, and Figure~\ref{fig:light} the visual effect of the light range. The light mainly changes the walls and ceiling in the front camera; the table is lit by a separate ambient light and hardly changes.
+Before training, we decoded both datasets completely. Every demonstration had the expected number of frames in both cameras, there were no blank images, and all demonstrations ended in a state that the evaluation counts as a success. We also inspected demonstrations in the LeRobot Dataset Visualizer provided with the course (Figure~\ref{fig:viz}). Figure~\ref{fig:joints} shows the recorded signals of one demonstration, and Figure~\ref{fig:light} the visual effect of the light range. The light mainly changes the walls and ceiling in the front camera; the table is lit by a separate ambient light and hardly changes.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[c]{0.49\linewidth}\includegraphics[width=\linewidth]{visualizer_camera.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.49\linewidth}\includegraphics[width=\linewidth]{visualizer_graph.png}\end{minipage}
+\caption{Round~2 demonstration 0 in the LeRobot Dataset Visualizer, while the arm holds the blue cup. Left: wrist and front cameras. Right: actions (orange) and measured joint positions (blue) over time, with the vertical line at 5.6\,s. \code{dim_7} is the gripper command: it switches to closed ($-1$) at about 4.6\,s and back to open ($1$) at about 10.3\,s.}
+\label{fig:viz}
+\end{figure}
 
 \begin{figure}[htbp]
 \centering
