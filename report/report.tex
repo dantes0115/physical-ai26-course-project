@@ -19,7 +19,7 @@
 
 \begin{abstract}
 \noindent
-We train an Action Chunking Transformer (ACT) policy to stack a blue cup on a pink cup in simulation, and use evaluation results to decide which data to collect next. Round~1 used the default collection ranges (150 demonstrations) and solved 1 of 50 evaluation runs (2\%). A coverage analysis showed that none of those 50 runs started from cup positions \emph{and} lighting that the dataset covered, while the same policy solved 20 of 20 runs inside its own training range. Round~2 therefore covered the full evaluation range (309 demonstrations), which also required a change to the scripted demonstrator. With the same policy, training length and evaluation runs, the success rate rose to 35 of 50 (70\%). Extending the training from 30k to 50k steps lowered the loss but did not improve the success rate.
+We train an Action Chunking Transformer (ACT) policy to stack a blue cup on a pink cup in simulation, and use evaluation results to decide which data to collect next. Round~1 used the default collection ranges (150 demonstrations) and solved 1 of 50 evaluation runs (2\%). A coverage analysis showed that none of those 50 runs started from cup positions \emph{and} lighting that the dataset covered, while the same policy solved 20 of 20 runs inside its own training range. Round~2 therefore covered the full evaluation range (309 demonstrations), which also required a change to the scripted demonstrator. With the same policy, training length and evaluation runs, the success rate rose to 35 of 50 (70\%). A policy trained on a random half of the Round~2 data (154 demonstrations) solved 21 of 50 (42\%), so both the wider range and the larger amount of data appear to matter. Extending the Round~2 training from 30k to 50k steps lowered the loss but did not improve the success rate.
 \end{abstract}
 
 \section{Task Description}\label{sec:task}
@@ -119,6 +119,9 @@ Descend / carry / lower & Total steps & All & Far row & Left column \\
 
 \paragraph{Result.} Round~2 kept 309 of 345 attempts (90\%). We trained on all 309 demonstrations.
 
+\subsection{Half of the Round 2 data}\label{sec:half}
+Round~2 changed the range and the number of demonstrations together. To separate the two, we also trained on a random half of Round~2: 154 of the 309 demonstrations (107{,}030 frames), drawn once with a fixed seed before any result was known. No new data was collected. The half has almost the size of Round~1 and the range of Round~2.
+
 \subsection{Dataset checks and visualization}
 Before training, we decoded both datasets completely. Every demonstration had the expected number of frames in both cameras, there were no blank images, and all demonstrations ended in a state that the evaluation counts as a success. We also inspected demonstrations in the LeRobot Dataset Visualizer provided with the course (Figure~\ref{fig:viz}). Figure~\ref{fig:joints} shows the recorded signals of one demonstration, and Figure~\ref{fig:light} the visual effect of the light range. The light mainly changes the walls and ceiling in the front camera; the table is lit by a separate ambient light and hardly changes.
 
@@ -154,7 +157,7 @@ The policy is trained by behaviour cloning. Each step samples 8 random frames fr
 
 \begin{table}[htbp]
 \centering\small
-\caption{Training settings, identical in both rounds.}
+\caption{Training settings, identical for Round~1, Round~2 and the half of Round~2.}
 \label{tab:train}
 \begin{tabular}{lll}
 \toprule
@@ -174,7 +177,7 @@ Training seed & 1000 & repeatable initialisation and sampling \\
 \end{tabular}
 \end{table}
 
-\paragraph{Training length.} A first Round~1 run was planned for 100k steps. We stopped it at about 12k steps, because the L1 loss had flattened, and restarted with 30k steps and three checkpoints. Before seeing any evaluation result, we fixed this rule: if the 30k checkpoint solves at least 4 more of the 50 runs than the 20k checkpoint, train longer; otherwise stop. For Round~2 we decided, again before its first evaluation, that the extension would go to 50k steps. Round~2 has 2.4 times as many frames, so 30k steps correspond to about 1.1 passes over the data, compared with 2.7 in Round~1.
+\paragraph{Training length.} A first Round~1 run was planned for 100k steps. We stopped it at about 12k steps, because the L1 loss had flattened, and restarted with 30k steps and three checkpoints. Before seeing any evaluation result, we fixed this rule: if the 30k checkpoint solves at least 4 more of the 50 runs than the 20k checkpoint, train longer; otherwise stop. For Round~2 we decided, again before its first evaluation, that the extension would go to 50k steps. Round~2 has 2.4 times as many frames, so 30k steps correspond to about 1.1 passes over the data, compared with 2.7 in Round~1. The half of Round~2 (2.2 passes) was trained for 30k steps; we decided beforehand not to extend it. Its inputs were normalised with the statistics of all 309 demonstrations.
 
 \section{Experimental Results}\label{sec:results}
 
@@ -202,21 +205,21 @@ Image Augmentations & Light & intensity 2500--8000, 3000--6500\,K & $3\times2$ &
 \end{tabular}
 \end{table}
 
-\paragraph{Verification results.} Round~1 met none of the three requirements and Round~2 met all of them (Table~\ref{tab:data}, Figure~\ref{fig:verify}).
+\paragraph{Verification results.} Round~1 met none of the three requirements and Round~2 met all of them (Table~\ref{tab:data}, Figure~\ref{fig:verify}). In the random half of Round~2, one blue-cup cell has two demonstrations instead of three. We did not draw another half to meet the requirement, because the selection would then no longer be random.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Verification results: cells with at least three demonstrations.}
+\caption{Verification results: cells with at least three demonstrations, and the number of demonstrations in the smallest cell.}
 \label{tab:data}
-\begin{tabular}{lcccc}
+\begin{tabular}{lcccccc}
 \toprule
- & \multicolumn{2}{c}{Round 1 (150)} & \multicolumn{2}{c}{Round 2 (309)} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Requirement & cells covered & smallest cell & cells covered & smallest cell \\
+ & \multicolumn{2}{c}{Round 1 (150)} & \multicolumn{2}{c}{Round 2, half (154)} & \multicolumn{2}{c}{Round 2, all (309)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Requirement & covered & smallest & covered & smallest & covered & smallest \\
 \midrule
-Blue cup & 6/16, not met & 0 & 16/16, met & 10 \\
-Pink cup & 4/16, not met & 0 & 16/16, met & 11 \\
-Light & 1/6, not met & 0 & 6/6, met & 40 \\
+Blue cup & 6/16, not met & 0 & 15/16, not met & 2 & 16/16, met & 10 \\
+Pink cup & 4/16, not met & 0 & 16/16, met & 3 & 16/16, met & 11 \\
+Light & 1/6, not met & 0 & 6/6, met & 20 & 6/6, met & 40 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -230,21 +233,21 @@ Light & 1/6, not met & 0 & 6/6, met & 40 \\
 \label{fig:verify}
 \end{figure}
 
-\paragraph{Success within and beyond the coverage.} Table~\ref{tab:inout} splits the evaluation runs by whether the training data covers their start condition. In Round~1, the data covered the cup positions of 5 runs and the lighting of 9 runs, but no run was covered on both axes. In Round~2 all 50 runs were covered. Figures~\ref{fig:compare1} and~\ref{fig:compare2} show the success rate per cell.
+\paragraph{Success within and beyond the coverage.} Table~\ref{tab:inout} splits the evaluation runs by whether the training data covers their start condition. In Round~1, the data covered the cup positions of 5 runs and the lighting of 9 runs, but no run was covered on both axes. In Round~2 all 50 runs were covered, and with the half of the data 49 of 50. Figures~\ref{fig:compare1} and~\ref{fig:compare2} show the success rate per cell.
 
 \begin{table}[htbp]
 \centering\small
 \caption{Success at 30k steps, split by whether the training data covers the start condition of the run (\code{store.py compare}).}
 \label{tab:inout}
-\begin{tabular}{lcccc}
+\begin{tabular}{lcccccc}
 \toprule
- & \multicolumn{2}{c}{Round 1} & \multicolumn{2}{c}{Round 2} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Axis & covered & not covered & covered & not covered \\
+ & \multicolumn{2}{c}{Round 1} & \multicolumn{2}{c}{Round 2, half} & \multicolumn{2}{c}{Round 2, all} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Axis & covered & not covered & covered & not covered & covered & not covered \\
 \midrule
-Object Pose (both cups) & 0/5 & 1/45 & 35/50 & no runs \\
-Lighting & 0/9 & 1/41 & 35/50 & no runs \\
-Both axes & no runs & 1/50 & 35/50 & no runs \\
+Object Pose (both cups) & 0/5 & 1/45 & 21/49 & 0/1 & 35/50 & no runs \\
+Lighting & 0/9 & 1/41 & 21/50 & no runs & 35/50 & no runs \\
+Both axes & no runs & 1/50 & 21/49 & 0/1 & 35/50 & no runs \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -267,17 +270,17 @@ Both axes & no runs & 1/50 & 35/50 & no runs \\
 \label{fig:compare2}
 \end{figure}
 
-\paragraph{Is the data sufficient, and what did we change?} The Round~1 data was not sufficient: it missed most of the evaluation range, and the policy failed there. For Round~2 we therefore widened the cup positions and the lighting to the evaluation range, corrected the timing of the state machine, and increased the number of demonstrations. To choose the number, we simulated the random placement 4000 times. With 150 demonstrations, all cells reach three with a probability of 81\%; with 300, the probability is above 99.9\%. We therefore aimed for 300. The Round~2 data meets the specifications and is sufficient for a much higher success rate, but not for reliable success: 15 of the 50 covered runs still failed (Section~\ref{sec:discussion}).
+\paragraph{Is the data sufficient, and what did we change?} The Round~1 data was not sufficient: it missed most of the evaluation range, and the policy failed there. For Round~2 we therefore widened the cup positions and the lighting to the evaluation range, corrected the timing of the state machine, and increased the number of demonstrations. To choose the number, we simulated the random placement 4000 times. With 150 demonstrations, all cells reach three with a probability of 81\%; with 300, the probability is above 99.9\%. We therefore aimed for 300. The Round~2 data meets the specifications and is sufficient for a much higher success rate, but not for reliable success: 15 of the 50 covered runs still failed (Section~\ref{sec:discussion}). Section~\ref{sec:halfresults} examines how much the range and the amount of data contributed.
 
 \subsection{Training loss}
-Figure~\ref{fig:loss} shows the loss of both rounds. It falls quickly in the first 10k steps and slowly afterwards: in Round~1 the mean total loss was 0.176 between 5k and 10k steps, 0.073 between 15k and 20k, and 0.052 between 25k and 30k. In Round~2 it still fell slightly up to 50k steps, so the training had flattened but not fully converged. The KL term became small, so most of the remaining loss is the action error.
+Figure~\ref{fig:loss} shows the loss of the three experiments. It falls quickly in the first 10k steps and slowly afterwards: in Round~1 the mean total loss was 0.176 between 5k and 10k steps, 0.073 between 15k and 20k, and 0.052 between 25k and 30k. In Round~2 it still fell slightly up to 50k steps, so the training had flattened but not fully converged. The KL term became small, so most of the remaining loss is the action error.
 
-The curves of the two rounds are almost the same: at 30k steps the total loss was 0.050 in Round~1 and 0.053 in Round~2 (means of the last 1000 steps). The training loss says how well a policy imitates its own data, and gave no sign of the large difference in success rate reported below.
+The three curves are almost the same: at 30k steps the total loss was 0.050 in Round~1, 0.052 for the half of Round~2 and 0.053 for all of Round~2 (means of the last 1000 steps). The training loss says how well a policy imitates its own data, and gave no sign of the large differences in success rate reported below.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.97\linewidth]{loss_curves.png}
-\caption{Training loss of both rounds, exported from Weights \& Biases. Round~2 was extended from 30k to 50k steps.}
+\caption{Training loss, exported from Weights \& Biases. Only Round~2 with all data was extended from 30k to 50k steps.}
 \label{fig:loss}
 \end{figure}
 
@@ -286,7 +289,7 @@ Each checkpoint was evaluated in $N=50$ runs. A run counts as successful when it
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.72\linewidth]{success_by_checkpoint.png}
+\includegraphics[width=0.85\linewidth]{success_by_checkpoint.png}
 \caption{Successful runs out of 50 for every checkpoint, on the same 50 runs. Lines show 95\% Wilson confidence intervals.}
 \label{fig:success}
 \end{figure}
@@ -296,6 +299,39 @@ At 30k steps in both rounds, the success rate rose from \textbf{2\% (1/50)} to \
 In Round~1 all three checkpoints solved one run, so the rule stopped the training. In Round~2 the count rose by 6 from 20k to 30k, so we extended the training to 50k steps. Neither later checkpoint was better, and we adopted the 30k checkpoint in both rounds.
 
 \paragraph{A deviation from our rule.} The rule said that the shortest training wins a tie, which would have selected the 10k checkpoint for Round~1. After seeing the tie at 1/50 we chose 30k instead, because the diagnostic below showed the 10k checkpoint to be less reliable. This choice does not change the Round~1 result, which is 1/50 for every checkpoint.
+
+\subsection{Range or amount of data?}\label{sec:halfresults}
+The policy trained on half of the Round~2 data solved 18, 12 and 21 of the 50 runs after 10k, 20k and 30k steps. With the same selection rule we adopted 30k steps, so all three experiments are compared at the same training length (Table~\ref{tab:half}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Effect of the range and of the amount of data at 30k steps, on the same 50 runs. The last column gives exact McNemar tests against the row above.}
+\label{tab:half}
+\begin{tabular}{lccccc}
+\toprule
+Training data & Demonstrations & Range & Success & 95\% interval & Change from the row above \\
+\midrule
+Round 1 & 150 & default & 1/50 (2\%) & 0--10\% & \\
+Round 2, half & 154 & evaluation & 21/50 (42\%) & 29--56\% & 21 gained, 1 lost ($p<10^{-4}$) \\
+Round 2, all & 309 & evaluation & 35/50 (70\%) & 56--81\% & 17 gained, 3 lost ($p=0.003$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Range (Round~1 against half).} With almost the same number of demonstrations, the success count rose from 1 to 21. This is strong evidence that the Round~1 data was too narrow. The timing of the demonstrator also changed between these two datasets, so the gain is not due to the range alone in a strict sense.
+\item \textbf{Amount (half against all).} With the same range and timing, twice as many demonstrations raised the count from 21 to 35. The best half-data checkpoint (21) is also below each full-data checkpoint from 20k steps on (27--35). More data therefore probably helps, but the intervals are wide and we trained only once on one random half, so the size of the gain is uncertain.
+\item \textbf{Training length.} At 10k steps the order was reversed: 18 for the half and 8 for all data. A possible reason is that the smaller dataset had been seen twice as often by then. The drop from 18 to 12 and the rise to 21 also show how much single checkpoints vary.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\linewidth]{r2half_compare_blue_cup.png}
+\caption{Output of \code{store.py compare} for the blue cup with half of the Round~2 data, 30k steps. Left: demonstrations per cell. Right: success rate of the evaluation runs that started in each cell.}
+\label{fig:comparehalf}
+\end{figure}
+
+Almost every run was covered in the half-data experiment (Figure~\ref{fig:comparehalf}), yet 28 of the 49 covered runs failed. The coverage check tells us whether the range is right, but not whether each cell holds enough demonstrations for the policy to learn from.
 
 \subsection{Diagnostic: is the pipeline broken, or is the data too narrow?}
 A success rate of 2\% could also mean an error in the recording, training or evaluation code. We therefore evaluated the Round~1 checkpoints for 20 runs in the range they had been trained on. The 10k, 20k and 30k checkpoints solved 14, 20 and 20 of 20 runs. The pipeline works, and the Round~1 policy had learned the task, but only for the start conditions it had seen.
@@ -327,14 +363,13 @@ Figures~\ref{fig:r1fail}--\ref{fig:r2fail} show typical runs. To save images, we
 \label{fig:r2fail}
 \end{figure}
 
-\clearpage
 \section{Discussion}\label{sec:discussion}
 
 \paragraph{Evaluation feedback identified the right problem.} The success rate alone would have allowed several explanations for Round~1: too little training, an error in the code, or unsuitable data. The coverage comparison and the in-range diagnostic pointed to the data. Longer training was unlikely to help, since the policy already solved every run inside its training range.
 
 \paragraph{Wider ranges need a demonstrator that can handle them.} The fixed timing of the state machine worked in the narrow default range and failed for far cups. Because failed attempts are discarded silently, the dataset would have been thin exactly where the demonstrator struggles. A small trial and a check of \emph{where} attempts fail made this visible before the full collection.
 
-\paragraph{Coverage was not sufficient.} In Round~2 every run started in a covered cell, yet 15 of 50 failed. Table~\ref{tab:rows} splits the runs by the blue cup's distance from the robot. The row closest to the robot is weak for all three late checkpoints, although its cells hold at least 10 demonstrations. The other rows change from one checkpoint to the next, so we do not draw conclusions from them. The threshold of three demonstrations per cell is a minimum for coverage, not a guarantee of performance.
+\paragraph{Coverage was not sufficient.} In Round~2 every run started in a covered cell, yet 15 of 50 failed. Table~\ref{tab:rows} splits the runs by the blue cup's distance from the robot. The row closest to the robot is weak for all three late checkpoints, although its cells hold at least 10 demonstrations. The other rows change from one checkpoint to the next, so we do not draw conclusions from them. With half of the data, coverage was almost complete as well, but only 21 of 50 runs succeeded. The threshold of three demonstrations per cell is a minimum for coverage, not a guarantee of performance.
 
 \begin{table}[htbp]
 \centering\small
@@ -355,14 +390,14 @@ Checkpoint & 6.38--6.43 (near) & 6.43--6.48 & 6.48--6.53 & 6.53--6.58 (far) \\
 
 \paragraph{Limitations.}
 \begin{itemize}
-\item \textbf{Several changes at once.} Round~2 differs from Round~1 in the position range, the light range, the number of demonstrations (309 instead of 150) and the timing of the demonstrations. We cannot say how much each contributed. A run with a random half of the Round~2 data, which separates the effect of the range from that of the amount, is in progress and will be added.
+\item \textbf{Several changes at once.} Round~2 differs from Round~1 in the position range, the light range, the number of demonstrations and the timing of the demonstrations. The half-data experiment separates the number from the other three, but we cannot say how much the positions, the light and the timing each contributed.
 \item \textbf{Selection on the test runs.} The checkpoint was chosen on the same 50 runs that we report, so 70\% may be slightly optimistic. The 95\% interval for 35/50 is 56--81\%, and the neighbouring checkpoints reached 54--68\%.
 \item \textbf{Runs are not exactly repeatable.} The seed fixes the start condition of a run, but not every detail of the simulation. When we repeated the first 12 runs to save images, one (run~9) succeeded although it had failed in the evaluation. Part of the variation between checkpoints is therefore noise.
-\item \textbf{One training run per setting.} We did not repeat the training with other seeds, so we do not know how much the results vary between trainings.
+\item \textbf{One training run per setting.} We did not repeat the training with other seeds or draw a second random half, so we do not know how much the results vary between trainings.
 \item \textbf{Simulation only.} We did not test the policy on a real robot.
 \end{itemize}
 
-\paragraph{Next steps.} After the half-data comparison, the most useful experiments would be more demonstrations with the blue cup close to the robot and a small number of teleoperated demonstrations added to the Round~2 data.
+\paragraph{Next steps.} Because more data within the same range probably helped, the first step would be to collect more than 309 demonstrations, especially with the blue cup close to the robot. Repeating the trainings with other seeds would show how reliable the differences are. We would also test a small number of teleoperated demonstrations added to the Round~2 data.
 
 \section{Work Distribution}
 \begin{table}[H]
@@ -381,9 +416,9 @@ Member & Tasks & Contribution \\
 \begin{itemize}
 \item \textbf{Code} (fork of the course repository, with specifications, experiment log and report):\\ \href{https://github.com/dantes0115/physical-ai26-course-project}{\nolinkurl{github.com/dantes0115/physical-ai26-course-project}}
 \item \textbf{Best checkpoint} (Round~2, 30k steps, revision \code{4beeb8c9}):\\ \hf{dantes0115/act-cup-stacking-r2-30k}
-\item \textbf{Round~2 dataset} (309 demonstrations, revision \code{e4ded7d8}):\\ \hf{datasets/dantes0115/cup-stacking-r2}
+\item \textbf{Round~2 dataset} (309 demonstrations, revision \code{e4ded7d8}; the half used in Section~\ref{sec:half} is listed in \code{report/data/r2_half_episodes.json}):\\ \hf{datasets/dantes0115/cup-stacking-r2}
 \item \textbf{Round~1 dataset} (150 demonstrations, revision \code{012d900a}):\\ \hf{datasets/dantes0115/cup-stacking-r1}
-\item \textbf{Other checkpoints:} \\ Round~1, 30k steps (\code{713c09ae}): \hf{dantes0115/act-cup-stacking-r1-30k}\\ Round~2, 50k steps (\code{c86cba06}): \hf{dantes0115/act-cup-stacking-r2-50k}
+\item \textbf{Other checkpoints:} \\ Round~1, 30k steps (\code{713c09ae}): \hf{dantes0115/act-cup-stacking-r1-30k}\\ Round~2, 50k steps (\code{c86cba06}): \hf{dantes0115/act-cup-stacking-r2-50k}\\ Half of Round~2, 30k steps (\code{3c8a720c}):\\ \hf{dantes0115/act-cup-stacking-r2-half-30k}
 \item \textbf{Course repository:} \href{https://github.com/HCIS-lab/physical-ai26-course-project}{\nolinkurl{github.com/HCIS-lab/physical-ai26-course-project}}
 \item \textbf{ACT:} T.~Z.~Zhao, V.~Kumar, S.~Levine, C.~Finn. \emph{Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware}. RSS 2023.
 \item \textbf{LeRobot:} \href{https://github.com/huggingface/lerobot}{\nolinkurl{github.com/huggingface/lerobot}}

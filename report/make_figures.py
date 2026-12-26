@@ -24,7 +24,9 @@ OUT = Path("report/figures")
 DATA = Path("datasets/dantes0115")
 ROLLOUTS = Path(os.environ.get("ROLLOUTS", Path.home() / "physical-ai-logs/diag"))
 BLUE, ORANGE, PINK, INK, MUTED, GRID = "#257de0", "#f47230", "#ee7fac", "#191919", "#666666", "#e4e4e4"
-ROUND = {1: BLUE, 2: ORANGE}
+GREEN = "#0f6e55"
+# Experiment -> (label, color). "2-half" is a random half of the round 2 demonstrations.
+ROUND = {"1": ("Round 1 (150)", BLUE), "2-half": ("Round 2, half (154)", GREEN), "2": ("Round 2, all (309)", ORANGE)}
 
 plt.rcParams.update({
     "font.size": 9, "axes.edgecolor": "#b5b5b5", "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED,
@@ -93,15 +95,17 @@ def coverage():
         for axis, factor in (("object_pose", "blue_cup"), ("object_pose", "pink_cup"), ("image_augmentation", "rect_light")):
             shutil.copyfile(src / f"{axis}__{factor}.png", OUT / f"r{r}_verify_{factor}.png")
             shutil.copyfile(src / "compare" / f"{axis}__{log}__{factor}.png", OUT / f"r{r}_compare_{factor}.png")
+    shutil.copyfile("stores/cup-stacking-r2-half/figures/compare/object_pose__20261226-041331__blue_cup.png",
+                    OUT / "r2half_compare_blue_cup.png")
 
 
 def loss():
     rows = list(csv.DictReader(open("report/data/loss_history.csv")))
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.7))
     for ax, key, title in zip(axes, ("train_loss", "train_l1_loss"), ("train/loss (L1 + 10 × KL)", "train/l1_loss")):
-        for r in (1, 2):
-            pts = [(int(x["step"]) / 1000, float(x[key])) for x in rows if x["round"] == str(r)]
-            ax.plot(*zip(*pts), color=ROUND[r], lw=1.4, label=f"Round {r}")
+        for r, (label, color) in ROUND.items():
+            pts = [(int(x["step"]) / 1000, float(x[key])) for x in rows if x["round"] == r]
+            ax.plot(*zip(*pts), color=color, lw=1.4, label=label)
         ax.set_yscale("log")
         ticks = [0.05, 0.1, 0.5, 1, 5] if key == "train_loss" else [0.04, 0.06, 0.1, 0.2, 0.4]
         ax.set_yticks(ticks, [f"{t:g}" for t in ticks])
@@ -119,14 +123,15 @@ def wilson(k, n, z=1.96):
 
 
 def rollout_counts():
-    """{(round, step): successes} from outputs/rollout/."""
+    """{(experiment, step): successes} from outputs/rollout/."""
     counts = {}
     for f in sorted(Path("outputs/rollout").glob("*.jsonl")):
         lines = [json.loads(x) for x in f.read_text().splitlines()]
         parts = lines[0]["checkpoint"].split("/")
         runs = [x for x in lines if x["type"] == "episode"]
         assert len(runs) == 50 and lines[0]["seed"] == 42
-        counts[1 if "-r1-" in parts[2] else 2, int(parts[-2])] = sum(x["status"] == "succeeded" for x in runs)
+        experiment = "1" if "-r1-" in parts[2] else "2-half" if "-r2-half-" in parts[2] else "2"
+        counts[experiment, int(parts[-2])] = sum(x["status"] == "succeeded" for x in runs)
     return counts
 
 
@@ -134,20 +139,21 @@ def success():
     counts = rollout_counts()
     print(counts)
     steps = sorted({s for _, s in counts})
-    fig, ax = plt.subplots(figsize=(6.0, 2.9))
-    for r, dx in ((1, -0.2), (2, 0.2)):
+    fig, ax = plt.subplots(figsize=(7.2, 2.9))
+    for (r, (label, color)), dx in zip(ROUND.items(), (-0.29, 0, 0.29)):
         for i, s in enumerate(steps):
             if (r, s) not in counts:
-                ax.text(i + dx, 1.5, "not\ntrained", ha="center", va="bottom", fontsize=7, color=MUTED)
+                if r == "1":  # one label for both missing bars
+                    ax.text(i - 0.145, 1.5, "not trained", ha="center", va="bottom", fontsize=7, color=MUTED)
                 continue
             k = counts[r, s]
             lo, hi = wilson(k, 50)
-            ax.bar(i + dx, 2 * k, 0.36, color=ROUND[r], label=f"Round {r}" if i == 0 else None)
+            ax.bar(i + dx, 2 * k, 0.26, color=color, label=label if i == 0 else None)
             ax.plot([i + dx] * 2, [100 * lo, 100 * hi], color=INK, lw=1)
             ax.text(i + dx, 100 * hi + 2, f"{k}/50", ha="center", fontsize=8)
     ax.set_xticks(range(len(steps)), [f"{s // 1000}k" for s in steps])
     ax.set_ylim(0, 100), ax.set_xlabel("training steps of the checkpoint"), ax.set_ylabel("success rate (%)")
-    ax.grid(axis="x", visible=False), ax.legend(loc="upper left")
+    ax.grid(axis="x", visible=False), ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3)
     save(fig, "success_by_checkpoint.png")
 
 
