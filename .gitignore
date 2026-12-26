@@ -42,3 +42,6 @@ stores/*
 # Private external task files
 private_tasks/*
 !private_tasks/.gitkeep
+
+# Report version with names and student IDs (hand-in only)
+/report/private/

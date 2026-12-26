@@ -1,4 +1,4 @@
-% Build: tectonic report/report.tex   (figures: .venv/bin/python report/make_figures.py)
+% Build: bash report/build.sh   (figures: .venv/bin/python report/make_figures.py)
 \documentclass[10pt,a4paper]{article}
 \usepackage[margin=2.3cm]{geometry}
 \usepackage{graphicx,booktabs,amsmath,enumitem,caption,subcaption,tabularx,float,microtype}
@@ -11,7 +11,11 @@
 \newcommand{\hf}[1]{\href{https://huggingface.co/#1}{\nolinkurl{huggingface.co/#1}}}
 
 \title{Robot Learning from Evaluation Feedback:\\Cup Stacking with a Franka Arm}
-\author{\texttt{dantes0115}\\[2pt]\small Physical AI Course Project --- Entry Level}
+% Names and student IDs are only in the hand-in version (report/private/authors.tex, not in git).
+\InputIfFileExists{private/authors.tex}{}{%
+\newcommand{\memberA}{\texttt{dantes0115}}\newcommand{\memberB}{Team member 2}%
+\newcommand{\reportauthor}{\memberA{} and \memberB}}
+\author{\reportauthor\\[4pt]\small Physical AI Course Project --- Entry Level}
 \date{Draft, 26 December 2026}
 
 \begin{document}
@@ -406,7 +410,8 @@ Checkpoint & 6.38--6.43 (near) & 6.43--6.48 & 6.48--6.53 & 6.53--6.58 (far) \\
 \toprule
 Member & Tasks & Contribution \\
 \midrule
-\texttt{dantes0115} & Entry Level: experiment design and decisions, data collection, training, evaluation, report & 100\% \\
+\memberA & Entry Level (experiment design and decisions, data collection, training, evaluation); report writing & [TBD]\% \\
+\memberB & Advanced Level [in progress]; report writing & [TBD]\% \\
 \bottomrule
 \end{tabularx}
 \end{table}
